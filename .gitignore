@@ -1,0 +1,13 @@
+# 密钥与本地环境（绝不提交）
+.env
+.env.local
+*.local
+
+# 运行产物
+web/feedback.log
+data/predictions.json
+node_modules/
+npm-debug.log*
+
+# 系统
+.DS_Store

@@ -1,0 +1,25 @@
+# 用途：构建 / 打包镜像（供服务器端 docker-compose.traefik.yml 拉取部署）。
+#
+#   docker compose build                 # 构建并打 tag
+#   docker compose push                  # 推送到镜像仓库（需先 docker login）
+#   docker compose up --build            # 本地直接试跑 → http://localhost:3000
+#
+# 镜像名/标签与部署文件保持一致：默认 yuanyuexiang/worldcup:v1，
+# 可用环境变量覆盖：BACKEND_IMAGE=yuanyuexiang/worldcup:v2 docker compose build
+name: worldcup-build
+
+services:
+  worldcup:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      platforms:
+        - linux/amd64
+    image: ${BACKEND_IMAGE:-yuanyuexiang/worldcup:v2}
+    container_name: worldcup-prediction
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: web/.env
+        required: false
+    restart: unless-stopped

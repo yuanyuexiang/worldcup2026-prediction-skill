@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>绿茵神算 · 2026世界杯 AI 预测</title>
+<style>
+@import url('https://fonts.loli.net/css2?family=Anton&family=JetBrains+Mono:wght@400;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap');
+
+:root {
+  --bg: #07120c;
+  --panel: #0c1b12;
+  --panel-2: #102418;
+  --line: rgba(120, 255, 170, 0.14);
+  --green: #4dff88;
+  --gold: #ffc940;
+  --ink: #eaf6ec;
+  --muted: #7da58b;
+  --red: #ff6b5e;
+  --display: 'Anton', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  --body: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  --mono: 'JetBrains Mono', 'Noto Sans SC', monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--body);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ===== 球场氛围背景 ===== */
+.stadium-glow {
+  position: fixed; inset: 0; z-index: -3;
+  background:
+    radial-gradient(ellipse 90% 50% at 50% -10%, rgba(77, 255, 136, 0.13), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 85% 110%, rgba(255, 201, 64, 0.06), transparent 60%);
+  animation: glowBreathe 9s ease-in-out infinite;
+}
+@keyframes glowBreathe {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+.pitch-lines {
+  position: fixed; inset: 0; z-index: -2;
+  width: 100%; height: 100%; opacity: 0.9;
+}
+/* 中圈雷达扫描光弧 */
+.pitch-lines .sweep {
+  fill: none; stroke: rgba(120, 255, 170, 0.30); stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 240 1394;
+  animation: radarSweep 13s linear infinite;
+}
+@keyframes radarSweep {
+  to { stroke-dashoffset: -1634; }
+}
+/* 上浮的"球场萤光"粒子 */
+.particles { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.particles span {
+  position: absolute; bottom: -12px; border-radius: 50%;
+  background: var(--green); opacity: 0;
+  box-shadow: 0 0 8px rgba(77, 255, 136, 0.6);
+  animation: floatUp linear infinite;
+}
+.particles span.gold { background: var(--gold); box-shadow: 0 0 8px rgba(255, 201, 64, 0.6); }
+@keyframes floatUp {
+  0%   { transform: translateY(0) translateX(0); opacity: 0; }
+  8%   { opacity: 0.55; }
+  60%  { opacity: 0.25; }
+  100% { transform: translateY(-108vh) translateX(var(--drift, 0px)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stadium-glow, .pitch-lines .sweep, .particles span { animation: none; }
+  .particles { display: none; }
+}
+.grain {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.3 0 0 0 0 1 0 0 0 0 0.5 0 0 0 0.04 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px 80px; }
+
+/* ===== 顶栏 ===== */
+.topbar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 22px 0; border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand-mark {
+  width: 44px; height: 44px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--green), #1d9e54);
+  display: grid; place-items: center; font-size: 24px;
+  box-shadow: 0 0 28px rgba(77, 255, 136, 0.35);
+}
+.brand-name { font-weight: 900; font-size: 20px; letter-spacing: 2px; }
+.brand-sub { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 2px; margin-top: 2px; }
+.top-date { font-family: var(--mono); font-size: 12px; color: var(--muted); text-align: right; line-height: 1.7; }
+.top-date b { color: var(--gold); }
+
+/* ===== Hero ===== */
+.hero { padding: 56px 0 16px; position: relative; }
+.hero-en {
+  font-family: var(--display);
+  font-size: clamp(58px, 11vw, 128px);
+  line-height: 0.92; letter-spacing: 1px;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, var(--ink) 55%, rgba(234, 246, 236, 0.25));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.hero-en .g { -webkit-text-stroke: 2px var(--green); color: transparent; background: none; }
+.hero-zh { display: flex; align-items: center; gap: 16px; margin-top: 18px; }
+.hero-zh .tag {
+  font-size: 13px; font-weight: 700; color: #06130b;
+  background: var(--gold); padding: 5px 12px; border-radius: 4px;
+  transform: rotate(-2deg); box-shadow: 3px 3px 0 rgba(255, 201, 64, 0.25);
+}
+.hero-zh p { color: var(--muted); font-size: 14px; }
+
+/* ===== 通用区块标题 ===== */
+.sec-title {
+  display: flex; align-items: baseline; gap: 12px;
+  margin: 44px 0 16px;
+}
+.sec-title .num { font-family: var(--display); font-size: 28px; color: var(--green); }
+.sec-title h2 { font-size: 18px; font-weight: 900; letter-spacing: 4px; }
+.sec-title .ln { flex: 1; height: 1px; background: var(--line); }
+
+/* ===== 今日焦点 ===== */
+.fixtures { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.fix-card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px 16px; cursor: pointer; text-align: left;
+  font-family: var(--body); color: var(--ink);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  position: relative; overflow: hidden;
+}
+.fix-card::after {
+  content: '⚡ 选入预测台'; position: absolute; right: -92px; top: 12px;
+  font-size: 11px; color: var(--green); transition: right 0.2s ease;
+}
+.fix-card:hover {
+  transform: translateY(-3px); border-color: rgba(77, 255, 136, 0.5);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+.fix-card:hover::after { right: 12px; }
+.fix-meta { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 1px; margin-bottom: 8px; }
+.fix-meta .live { color: var(--red); }
+.fix-teams { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.fix-teams .v { font-family: var(--display); color: var(--gold); font-size: 13px; }
+
+/* ===== 预测台 ===== */
+.arena {
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  border: 1px solid var(--line); border-radius: 20px;
+  padding: 36px 32px; position: relative; overflow: hidden;
+}
+.arena::before {
+  content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px;
+  background: linear-gradient(180deg, transparent, var(--line) 30%, var(--line) 70%, transparent);
+}
+.arena-grid {
+  display: grid; grid-template-columns: 1fr 110px 1fr;
+  gap: 20px; align-items: center; position: relative;
+}
+.side { text-align: center; }
+.side-label { font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: 3px; margin-bottom: 12px; }
+.side-flag {
+  font-size: 56px; line-height: 1; margin-bottom: 14px; display: block;
+  min-height: 72px; display: flex; align-items: center; justify-content: center;
+  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.5));
+  transition: transform 0.25s ease;
+}
+.side-flag img, .score-team .f img {
+  border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.side-flag img { width: 104px; height: auto; }
+.score-team .f img { width: 76px; height: auto; }
+.side:hover .side-flag { transform: scale(1.08) rotate(-3deg); }
+.side select {
+  width: 100%; max-width: 280px;
+  background: var(--bg); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px 14px; font-size: 15px; font-weight: 700; font-family: var(--body);
+  outline: none; cursor: pointer; appearance: none; text-align: center;
+  transition: border-color 0.18s ease;
+}
+.side select:focus { border-color: var(--green); }
+.vs {
+  font-family: var(--display); font-size: 52px; text-align: center;
+  color: transparent; -webkit-text-stroke: 2px var(--gold);
+  text-shadow: 0 0 40px rgba(255, 201, 64, 0.3);
+  user-select: none;
+}
+.stage-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 28px; }
+.stage-pill {
+  font-family: var(--body); font-size: 13px; font-weight: 700;
+  background: transparent; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 999px;
+  padding: 7px 18px; cursor: pointer; transition: all 0.15s ease;
+}
+.stage-pill.on { background: var(--green); color: #06130b; border-color: var(--green); }
+.stage-pill:not(.on):hover { color: var(--ink); border-color: rgba(120, 255, 170, 0.4); }
+
+.go-row { text-align: center; margin-top: 30px; }
+.go-btn {
+  font-family: var(--body); font-size: 17px; font-weight: 900; letter-spacing: 6px;
+  color: #1a1304; background: linear-gradient(135deg, var(--gold), #ff9d2e);
+  border: none; border-radius: 12px; padding: 16px 64px; cursor: pointer;
+  box-shadow: 0 8px 32px rgba(255, 201, 64, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.go-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 40px rgba(255, 201, 64, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.4); }
+.go-btn:active { transform: translateY(0); }
+.go-btn:disabled { opacity: 0.55; cursor: wait; transform: none; }
+/* 焦点卡选中后，引导用户去点"开始预测"的脉冲提示 */
+.go-btn.pulse { animation: btnPulse 0.9s ease-out 3; }
+@keyframes btnPulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 201, 64, 0.55); }
+  100% { box-shadow: 0 0 0 24px rgba(255, 201, 64, 0); }
+}
+
+/* ===== 加载态 ===== */
+.loading { display: none; text-align: center; padding: 48px 0 16px; }
+.loading.show { display: block; }
+.ball { font-size: 44px; display: inline-block; animation: roll 1.1s linear infinite; }
+@keyframes roll { to { transform: rotate(360deg); } }
+.load-text { font-family: var(--mono); font-size: 13px; color: var(--green); margin-top: 14px; letter-spacing: 1px; }
+
+/* ===== 结果面板 ===== */
+.result { display: none; margin-top: 26px; }
+.result.show { display: block; animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+
+.mock-banner {
+  background: rgba(255, 107, 94, 0.12); border: 1px dashed rgba(255, 107, 94, 0.5);
+  color: var(--red); border-radius: 10px; padding: 10px 16px;
+  font-size: 13px; text-align: center; margin-bottom: 18px;
+}
+
+.score-stage {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 20px;
+  padding: 34px 28px 30px; text-align: center; position: relative; overflow: hidden;
+}
+.score-stage::before {
+  content: ''; position: absolute; inset: -50% -20%;
+  background: radial-gradient(ellipse 50% 35% at 50% 50%, rgba(77, 255, 136, 0.08), transparent 70%);
+  pointer-events: none;
+}
+.score-line { display: flex; align-items: center; justify-content: center; gap: clamp(14px, 4vw, 40px); }
+.score-team { width: 200px; }
+.score-team .f { font-size: 54px; display: block; }
+.score-team .n { font-size: 16px; font-weight: 900; margin-top: 6px; display: block; }
+.big-score {
+  font-family: var(--display); font-size: clamp(64px, 12vw, 110px); line-height: 1;
+  color: var(--ink); text-shadow: 0 0 60px rgba(77, 255, 136, 0.35);
+  letter-spacing: 4px; white-space: nowrap;
+}
+.conf-badge {
+  display: inline-block; margin-top: 16px;
+  font-family: var(--mono); font-size: 12px; letter-spacing: 2px;
+  border: 1px solid var(--gold); color: var(--gold);
+  border-radius: 999px; padding: 5px 16px;
+}
+
+/* 概率条 */
+.prob-wrap { margin-top: 26px; }
+.prob-labels { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; margin-bottom: 8px; }
+.prob-labels .a { color: var(--green); }
+.prob-labels .d { color: var(--muted); }
+.prob-labels .b { color: var(--gold); }
+.prob-bar {
+  display: flex; height: 18px; border-radius: 999px; overflow: hidden;
+  border: 1px solid var(--line); background: var(--bg);
+}
+.prob-bar div { width: 0; transition: width 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.prob-bar .pa { background: linear-gradient(90deg, #1d9e54, var(--green)); }
+.prob-bar .pd { background: #2a3a30; }
+.prob-bar .pb { background: linear-gradient(90deg, var(--gold), #ff9d2e); }
+
+/* 关键因素 & 分析 */
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+.card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px;
+}
+.card h3 {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 3px;
+  color: var(--muted); margin-bottom: 14px;
+}
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  font-size: 13px; font-weight: 700; color: var(--green);
+  background: rgba(77, 255, 136, 0.08); border: 1px solid rgba(77, 255, 136, 0.25);
+  border-radius: 8px; padding: 6px 12px;
+}
+.analysis-text { font-size: 14px; line-height: 1.9; color: #c8dccd; }
+.analysis-text::first-letter { font-size: 26px; font-weight: 900; color: var(--gold); }
+
+.pw-row { display: flex; flex-direction: column; gap: 10px; }
+.pw {
+  display: flex; align-items: center; gap: 12px;
+  background: rgba(255, 255, 255, 0.02); border: 1px solid var(--line);
+  border-radius: 10px; padding: 10px 14px;
+}
+.pw .star { color: var(--gold); font-size: 18px; }
+.pw b { font-size: 14px; }
+.pw span { font-size: 12px; color: var(--muted); }
+
+.err {
+  display: none; margin-top: 20px; text-align: center;
+  background: rgba(255, 107, 94, 0.1); border: 1px solid rgba(255, 107, 94, 0.4);
+  color: var(--red); border-radius: 12px; padding: 14px; font-size: 14px;
+}
+.err.show { display: block; }
+
+/* 完赛封场提示 */
+.finished-note {
+  display: none; margin-top: 22px; text-align: center;
+  background: rgba(255, 201, 64, 0.08); border: 1px dashed rgba(255, 201, 64, 0.5);
+  color: var(--gold); border-radius: 12px; padding: 13px 16px;
+  font-size: 13px; line-height: 1.9;
+}
+.finished-note b { color: #ffdf8e; }
+
+/* ===== 顶部警示横幅 ===== */
+.notice-bar {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(7, 18, 12, 0.92);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(255, 201, 64, 0.35);
+  text-align: center; padding: 8px 14px;
+  font-size: 12px; color: var(--gold); letter-spacing: 1px; line-height: 1.6;
+}
+.notice-bar b { color: #ffdf8e; }
+
+/* ===== 结果卡内嵌水印（随截图传播） ===== */
+.result-watermark {
+  margin-top: 20px; font-family: var(--mono); font-size: 10px;
+  color: var(--muted); letter-spacing: 3px;
+}
+
+/* ===== 免责声明 & 站内信箱 ===== */
+.disclaimer ol { padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
+.disclaimer li { font-size: 13px; line-height: 1.9; color: #a9c3ae; }
+.disclaimer li strong { color: var(--ink); }
+.disclaimer li .danger { color: var(--red); font-weight: 700; }
+.mailbox { margin-top: 14px; }
+.mailbox h3 { font-family: var(--body); font-size: 15px; font-weight: 900; color: var(--ink); letter-spacing: 1px; margin-bottom: 8px; }
+.mb-hint { font-size: 12px; color: var(--muted); margin-bottom: 14px; line-height: 1.7; }
+.mailbox textarea {
+  width: 100%; min-height: 90px; resize: vertical;
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 13px;
+  border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; outline: none;
+}
+.mailbox textarea:focus { border-color: var(--green); }
+.mb-row { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.mb-row input {
+  flex: 1; min-width: 200px; background: var(--bg); color: var(--ink);
+  font-family: var(--body); font-size: 13px;
+  border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; outline: none;
+}
+.mb-row input:focus { border-color: var(--green); }
+.mb-row button {
+  background: var(--green); color: #06130b; font-family: var(--body);
+  font-size: 14px; font-weight: 900; letter-spacing: 3px;
+  border: none; border-radius: 10px; padding: 11px 32px; cursor: pointer;
+}
+.mb-row button:hover { filter: brightness(1.1); }
+.mb-row button:disabled { opacity: .55; cursor: wait; }
+.mb-msg { margin-top: 10px; font-size: 13px; color: var(--gold); min-height: 18px; }
+
+/* ===== 神算战绩 ===== */
+.stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.stat-card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+  padding: 24px 16px; text-align: center;
+}
+.stat-num { font-family: var(--display); font-size: 46px; line-height: 1; color: var(--green); }
+.stat-num.gold { color: var(--gold); }
+.stat-num.plain { color: var(--ink); }
+.stat-lbl { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 2px; margin-top: 10px; }
+.vrows { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.vrow {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 11px 16px; font-size: 13px;
+}
+.vrow .m { font-weight: 700; flex: 1; min-width: 160px; display: flex; align-items: center; gap: 7px; }
+.vrow .m img { width: 22px; border-radius: 3px; border: 1px solid rgba(255,255,255,.12); }
+.vrow .st { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.vrow .sc { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.vrow .sc b { color: var(--ink); }
+.hit-badge { font-size: 11px; padding: 3px 10px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+.hit-badge.ok { color: var(--green); border-color: rgba(77, 255, 136, 0.4); }
+.hit-badge.no { color: var(--red); border-color: rgba(255, 107, 94, 0.4); }
+.sb-empty {
+  text-align: center; color: var(--muted); font-size: 13px; padding: 28px 16px;
+  background: var(--panel); border: 1px dashed var(--line); border-radius: 16px;
+}
+@media (max-width: 720px) {
+  .stat-grid { grid-template-columns: 1fr; }
+  .stat-num { font-size: 38px; }
+}
+
+/* ===== 页脚 ===== */
+footer {
+  margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--line);
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: 1px;
+}
+footer .warn { color: var(--gold); }
+
+/* ===== 入场动画 ===== */
+.reveal { animation: fadeUp 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.d1 { animation-delay: 0.05s; } .d2 { animation-delay: 0.15s; }
+.d3 { animation-delay: 0.25s; } .d4 { animation-delay: 0.35s; }
+
+/* ===== 移动端 ===== */
+@media (max-width: 720px) {
+  .arena { padding: 26px 18px; }
+  .arena-grid { grid-template-columns: 1fr; gap: 10px; }
+  .arena::before { display: none; }
+  .vs { font-size: 36px; padding: 4px 0; }
+  .side-flag { font-size: 56px; }
+  .detail-grid { grid-template-columns: 1fr; }
+  .score-team { width: auto; }
+  .score-team .f { font-size: 40px; }
+  .go-btn { width: 100%; padding: 16px 0; }
+}
+</style>
+</head>
+<body>
+
+<div class="stadium-glow"></div>
+<svg class="pitch-lines" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+  <g fill="none" stroke="rgba(120,255,170,0.07)" stroke-width="2">
+    <circle cx="720" cy="450" r="260"/>
+    <circle cx="720" cy="450" r="6" fill="rgba(120,255,170,0.07)"/>
+    <line x1="720" y1="-50" x2="720" y2="950"/>
+    <rect x="-200" y="180" width="380" height="540" rx="2"/>
+    <rect x="1260" y="180" width="380" height="540" rx="2"/>
+    <path d="M 180 330 A 160 160 0 0 1 180 570"/>
+    <path d="M 1260 330 A 160 160 0 0 0 1260 570"/>
+  </g>
+  <circle class="sweep" cx="720" cy="450" r="260"/>
+</svg>
+<div class="particles" id="particles"></div>
+<div class="grain"></div>
+
+<div class="notice-bar">⚠️ 本站为 AI 娱乐项目，预测仅供消遣 · <b>严禁用于赌博与商业用途</b> · 参与赌球违法</div>
+
+<div class="wrap">
+
+  <header class="topbar reveal d1">
+    <div class="brand">
+      <div class="brand-mark">⚽</div>
+      <div>
+        <div class="brand-name">绿茵神算</div>
+        <div class="brand-sub">FIFA WORLD CUP 26 · AI ENGINE</div>
+      </div>
+    </div>
+    <div class="top-date">
+      GROUP STAGE · DAY 1<br>
+      <b>2026.06.11 — 07.19</b>
+    </div>
+  </header>
+
+  <section class="hero reveal d2">
+    <h1 class="hero-en">WHO<br><span class="g">WINS?</span></h1>
+    <div class="hero-zh">
+      <span class="tag">世界杯今日开幕</span>
+      <p>选两支球队，AI 基于 48 队真实战绩与球员状态给出预测</p>
+    </div>
+  </section>
+
+  <div class="sec-title reveal d3">
+    <span class="num">01</span><h2>今日焦点</h2><div class="ln"></div>
+  </div>
+  <div class="fixtures reveal d3" id="fixtures"></div>
+
+  <div class="sec-title reveal d4">
+    <span class="num">02</span><h2>对阵预测台</h2><div class="ln"></div>
+  </div>
+
+  <section class="arena reveal d4">
+    <div class="arena-grid">
+      <div class="side">
+        <div class="side-label">HOME · 主队</div>
+        <span class="side-flag" id="flagA">🇲🇽</span>
+        <select id="teamA" aria-label="选择主队"></select>
+      </div>
+      <div class="vs">VS</div>
+      <div class="side">
+        <div class="side-label">AWAY · 客队</div>
+        <span class="side-flag" id="flagB">🇿🇦</span>
+        <select id="teamB" aria-label="选择客队"></select>
+      </div>
+    </div>
+
+    <div class="stage-row" id="stageRow">
+      <button class="stage-pill on">小组赛</button>
+      <button class="stage-pill">32强</button>
+      <button class="stage-pill">16强</button>
+      <button class="stage-pill">8强</button>
+      <button class="stage-pill">半决赛</button>
+      <button class="stage-pill">决赛</button>
+    </div>
+
+    <div class="go-row">
+      <button class="go-btn" id="goBtn">开始预测</button>
+    </div>
+
+    <div class="loading" id="loading">
+      <span class="ball">⚽</span>
+      <div class="load-text" id="loadText">正在翻两队的老底…</div>
+    </div>
+
+    <div class="err" id="err"></div>
+  </section>
+
+  <div class="finished-note" id="finishedNote"></div>
+
+  <section class="result" id="result">
+    <div class="mock-banner" id="mockBanner" style="display:none">
+      ⚠ 当前为演示数据 — 服务器配置 DEEPSEEK_API_KEY 后即可获得真实 AI 预测
+    </div>
+
+    <div class="score-stage">
+      <div class="score-line">
+        <div class="score-team"><span class="f" id="rFlagA"></span><span class="n" id="rNameA"></span></div>
+        <div class="big-score" id="rScore">-</div>
+        <div class="score-team"><span class="f" id="rFlagB"></span><span class="n" id="rNameB"></span></div>
+      </div>
+      <div class="conf-badge" id="rConf"></div>
+
+      <div class="prob-wrap">
+        <div class="prob-labels">
+          <span class="a" id="lblA"></span>
+          <span class="d" id="lblD"></span>
+          <span class="b" id="lblB"></span>
+        </div>
+        <div class="prob-bar">
+          <div class="pa" id="barA"></div>
+          <div class="pd" id="barD"></div>
+          <div class="pb" id="barB"></div>
+        </div>
+      </div>
+      <div class="result-watermark">AI 娱乐预测 · 拒绝赌球 · 仅供消遣</div>
+    </div>
+
+    <div class="detail-grid">
+      <div class="card">
+        <h3>KEY FACTORS · 关键因素</h3>
+        <div class="chips" id="rFactors"></div>
+        <h3 style="margin-top:22px">PLAYERS TO WATCH · 关键先生</h3>
+        <div class="pw-row" id="rPlayers"></div>
+      </div>
+      <div class="card">
+        <h3>AI ANALYSIS · 神算解读</h3>
+        <p class="analysis-text" id="rAnalysis"></p>
+      </div>
+    </div>
+  </section>
+
+  <div class="sec-title reveal d4">
+    <span class="num">03</span><h2>神算战绩</h2><div class="ln"></div>
+  </div>
+  <section class="reveal d4" id="scoreboard">
+    <div class="sb-empty">战绩加载中…</div>
+  </section>
+
+  <div class="sec-title reveal d4">
+    <span class="num">04</span><h2>免责声明</h2><div class="ln"></div>
+  </div>
+  <section class="card disclaimer reveal d4">
+    <ol>
+      <li>本网站（"绿茵神算"）为个人开发的人工智能娱乐项目，所有比赛预测均由 AI 模型基于公开资料自动生成，仅代表算法推演结果，不代表任何机构或个人观点。</li>
+      <li>本站全部内容<strong>仅供娱乐和球迷交流使用</strong>，不构成任何形式的建议或决策依据。AI 预测存在固有不确定性，历史命中率不代表对未来结果的任何保证。</li>
+      <li><span class="danger">严禁将本站任何内容用于赌博、博彩、竞猜投注等违法活动。</span>根据《中华人民共和国刑法》及相关法律法规，参与赌博属违法行为，本站坚决反对并抵制任何形式的赌球。</li>
+      <li>未经书面许可，任何单位或个人不得将本站内容用于商业目的，包括但不限于转售、付费推荐、引流营销等。</li>
+      <li>任何违反本声明使用本站内容所产生的一切后果，由使用者自行承担，与本站无关。</li>
+      <li>本站不收集任何个人信息、不设任何付费项目。<strong>凡以本站名义收费荐彩、拉群带单的，均系假冒诈骗</strong>，请通过下方站内信箱举报。</li>
+    </ol>
+  </section>
+
+  <section class="card mailbox reveal d4">
+    <h3>📮 站内信箱 · 举报假冒 / 联系站长</h3>
+    <p class="mb-hint">发现有人以本站名义收费荐彩、拉群带单？或者有任何建议想说？写在这里会直达站长，不经过任何第三方。</p>
+    <textarea id="fbContent" maxlength="500" placeholder="写下你要举报或反馈的内容（500字以内）"></textarea>
+    <div class="mb-row">
+      <input id="fbContact" maxlength="100" placeholder="你的联系方式（选填：邮箱 / 微信号）">
+      <button id="fbSend">发 送</button>
+    </div>
+    <div class="mb-msg" id="fbMsg"></div>
+  </section>
+
+  <footer class="reveal d4">
+    <span>绿茵神算 · POWERED BY DEEPSEEK</span>
+    <span class="warn">仅供娱乐与球迷讨论 · 拒绝任何形式赌球</span>
+  </footer>
+
+</div>
+
+<script>
+const GROUPS = {
+  A: [["墨西哥","🇲🇽"],["南非","🇿🇦"],["韩国","🇰🇷"],["捷克","🇨🇿"]],
+  B: [["加拿大","🇨🇦"],["波黑","🇧🇦"],["卡塔尔","🇶🇦"],["瑞士","🇨🇭"]],
+  C: [["巴西","🇧🇷"],["摩洛哥","🇲🇦"],["海地","🇭🇹"],["苏格兰","🏴󠁧󠁢󠁳󠁣󠁴󠁿"]],
+  D: [["美国","🇺🇸"],["巴拉圭","🇵🇾"],["澳大利亚","🇦🇺"],["土耳其","🇹🇷"]],
+  E: [["德国","🇩🇪"],["库拉索","🇨🇼"],["科特迪瓦","🇨🇮"],["厄瓜多尔","🇪🇨"]],
+  F: [["荷兰","🇳🇱"],["日本","🇯🇵"],["瑞典","🇸🇪"],["突尼斯","🇹🇳"]],
+  G: [["比利时","🇧🇪"],["埃及","🇪🇬"],["伊朗","🇮🇷"],["新西兰","🇳🇿"]],
+  H: [["西班牙","🇪🇸"],["佛得角","🇨🇻"],["沙特","🇸🇦"],["乌拉圭","🇺🇾"]],
+  I: [["法国","🇫🇷"],["塞内加尔","🇸🇳"],["伊拉克","🇮🇶"],["挪威","🇳🇴"]],
+  J: [["阿根廷","🇦🇷"],["阿尔及利亚","🇩🇿"],["奥地利","🇦🇹"],["约旦","🇯🇴"]],
+  K: [["葡萄牙","🇵🇹"],["刚果金","🇨🇩"],["乌兹别克斯坦","🇺🇿"],["哥伦比亚","🇨🇴"]],
+  L: [["英格兰","🏴󠁧󠁢󠁥󠁮󠁧󠁿"],["克罗地亚","🇭🇷"],["加纳","🇬🇭"],["巴拿马","🇵🇦"]],
+};
+const FLAG = {};
+Object.values(GROUPS).flat().forEach(([n, f]) => FLAG[n] = f);
+
+// Windows 浏览器不渲染国旗 emoji，大旗位用本地图片（随服务器部署），加载失败回退 emoji
+const ISO = {
+  墨西哥:'mx', 南非:'za', 韩国:'kr', 捷克:'cz',
+  加拿大:'ca', 波黑:'ba', 卡塔尔:'qa', 瑞士:'ch',
+  巴西:'br', 摩洛哥:'ma', 海地:'ht', 苏格兰:'gb-sct',
+  美国:'us', 巴拉圭:'py', 澳大利亚:'au', 土耳其:'tr',
+  德国:'de', 库拉索:'cw', 科特迪瓦:'ci', 厄瓜多尔:'ec',
+  荷兰:'nl', 日本:'jp', 瑞典:'se', 突尼斯:'tn',
+  比利时:'be', 埃及:'eg', 伊朗:'ir', 新西兰:'nz',
+  西班牙:'es', 佛得角:'cv', 沙特:'sa', 乌拉圭:'uy',
+  法国:'fr', 塞内加尔:'sn', 伊拉克:'iq', 挪威:'no',
+  阿根廷:'ar', 阿尔及利亚:'dz', 奥地利:'at', 约旦:'jo',
+  葡萄牙:'pt', 刚果金:'cd', 乌兹别克斯坦:'uz', 哥伦比亚:'co',
+  英格兰:'gb-eng', 克罗地亚:'hr', 加纳:'gh', 巴拿马:'pa',
+};
+
+function setFlag(el, name) {
+  el.textContent = '';
+  const iso = ISO[name];
+  if (!iso) { el.textContent = FLAG[name] || '🏳️'; return; }
+  const img = document.createElement('img');
+  img.src = `/flags/${iso}.png`;
+  img.alt = name;
+  img.onerror = () => { el.textContent = FLAG[name] || '🏳️'; };
+  el.appendChild(img);
+}
+
+// 今日焦点：从后台接口动态加载，接口失败时用这份兜底
+let FIXTURES = [
+  { a: "墨西哥", b: "南非",   meta: "揭幕战 · 北京时间 6/12 03:00", live: true },
+  { a: "韩国",   b: "捷克",   meta: "A组 · 北京时间 6/12 10:00", live: true },
+  { a: "加拿大", b: "波黑",   meta: "B组 · 北京时间 6/13 03:00" },
+  { a: "美国",   b: "巴拉圭", meta: "D组 · 北京时间 6/13 06:00" },
+];
+
+const $ = id => document.getElementById(id);
+const selA = $('teamA'), selB = $('teamB');
+
+// 填充下拉框（按小组分组）
+for (const sel of [selA, selB]) {
+  for (const [g, teams] of Object.entries(GROUPS)) {
+    const og = document.createElement('optgroup');
+    og.label = `${g} 组`;
+    for (const [name, flag] of teams) {
+      const op = document.createElement('option');
+      op.value = name;
+      op.textContent = `${flag} ${name}`;
+      og.appendChild(op);
+    }
+    sel.appendChild(og);
+  }
+}
+selA.value = '墨西哥';
+selB.value = '南非';
+setFlag($('flagA'), '墨西哥');
+setFlag($('flagB'), '南非');
+
+selA.addEventListener('change', () => setFlag($('flagA'), selA.value));
+selB.addEventListener('change', () => setFlag($('flagB'), selB.value));
+
+// 今日焦点卡片：渲染函数（数据来自接口）
+function renderFixtures() {
+  $('fixtures').innerHTML = FIXTURES.map((f, i) => `
+    <button class="fix-card" data-i="${i}">
+      <div class="fix-meta">${f.live ? '<span class="live">● TODAY</span> ' : ''}${esc(f.meta)}</div>
+      <div class="fix-teams">${FLAG[f.a] || ''} ${esc(f.a)} <span class="v">VS</span> ${FLAG[f.b] || ''} ${esc(f.b)}</div>
+    </button>`).join('');
+}
+renderFixtures();
+
+// 拉取后台设置的今日焦点（失败则保留兜底）
+fetch('/api/fixtures').then(r => r.json()).then(d => {
+  if (Array.isArray(d.fixtures) && d.fixtures.length) { FIXTURES = d.fixtures; renderFixtures(); }
+}).catch(() => {});
+
+$('fixtures').addEventListener('click', e => {
+  const card = e.target.closest('.fix-card');
+  if (!card) return;
+  const f = FIXTURES[card.dataset.i];
+  selA.value = f.a; selB.value = f.b;
+  setFlag($('flagA'), f.a);
+  setFlag($('flagB'), f.b);
+  // 只选中对阵，滚动到预测台并脉冲提示"开始预测"，由用户自己点
+  document.querySelector('.arena').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const btn = $('goBtn');
+  btn.classList.remove('pulse');
+  void btn.offsetWidth;
+  btn.classList.add('pulse');
+});
+
+// 阶段选择
+let stage = '小组赛';
+$('stageRow').addEventListener('click', e => {
+  if (!e.target.classList.contains('stage-pill')) return;
+  document.querySelectorAll('.stage-pill').forEach(p => p.classList.remove('on'));
+  e.target.classList.add('on');
+  stage = e.target.textContent;
+});
+
+// 加载文案轮播
+const LOAD_LINES = [
+  '正在翻两队的老底…', 'AI 复盘历史交锋中…', '核对核心球员状态…',
+  '计算东道主光环加成…', '神算掐指一算…',
+];
+let loadTimer = null;
+
+async function predict() {
+  const teamA = selA.value, teamB = selB.value;
+  $('err').classList.remove('show');
+  if (teamA === teamB) {
+    $('err').textContent = '两支球队不能相同，换一个对手吧';
+    $('err').classList.add('show');
+    return;
+  }
+
+  $('goBtn').disabled = true;
+  $('result').classList.remove('show');
+  $('finishedNote').style.display = 'none';
+  $('loading').classList.add('show');
+  let li = 0;
+  $('loadText').textContent = LOAD_LINES[0];
+  loadTimer = setInterval(() => {
+    li = (li + 1) % LOAD_LINES.length;
+    $('loadText').textContent = LOAD_LINES[li];
+  }, 1600);
+
+  try {
+    const resp = await fetch('/api/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ teamA, teamB, stage }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || '服务异常');
+    if (data.finished) renderFinished(data);
+    else render(data);
+  } catch (e) {
+    $('err').textContent = e.message;
+    $('err').classList.add('show');
+  } finally {
+    clearInterval(loadTimer);
+    $('loading').classList.remove('show');
+    $('goBtn').disabled = false;
+  }
+}
+
+// 已完赛比赛：不再调 AI，显示实际比分 + 赛前预测存档
+function renderFinished(d) {
+  const note = $('finishedNote');
+  let html = `⏱ 本场已完赛 — 实际比分 <b>${esc(d.teamA)} ${esc(d.real).replace('-', ' : ')} ${esc(d.teamB)}</b>`;
+  if (d.predictedScore) {
+    const hit = d.exactHit ? '比分全中 🎯' : d.outcomeHit ? '胜平负命中 ✅' : '未命中 ❌';
+    html += `<br>AI 赛前预测 <b>${esc(d.predictedScore).replace('-', ' : ')}</b>（${hit}），以下为赛前预测存档`;
+  } else {
+    html += '<br>本场赛前没有做过预测，完赛后不再接受"马后炮"预测';
+  }
+  note.innerHTML = html;
+  note.style.display = 'block';
+  if (d.full) {
+    render(d.full);
+  } else {
+    $('result').classList.remove('show');
+    note.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+function render(d) {
+  $('mockBanner').style.display = d.mock ? 'block' : 'none';
+
+  setFlag($('rFlagA'), d.teamA.name);
+  setFlag($('rFlagB'), d.teamB.name);
+  $('rNameA').textContent = d.teamA.name;
+  $('rNameB').textContent = d.teamB.name;
+  $('rScore').textContent = (d.predictedScore || '?-?').replace('-', ' : ');
+  $('rConf').textContent = `预测信心 · ${d.confidence || '中'} · ${stage}`;
+
+  $('lblA').textContent = `${d.teamA.name}胜 ${d.teamA.winProb}%`;
+  $('lblD').textContent = `平 ${d.draw}%`;
+  $('lblB').textContent = `${d.teamB.name}胜 ${d.teamB.winProb}%`;
+
+  $('rFactors').innerHTML = (d.keyFactors || []).map(f => `<span class="chip">${esc(f)}</span>`).join('');
+  $('rPlayers').innerHTML = (d.playersToWatch || []).map(p =>
+    `<div class="pw"><span class="star">★</span><div><b>${esc(p.player)}</b> · ${esc(p.team)}<br><span>${esc(p.reason)}</span></div></div>`).join('');
+  $('rAnalysis').textContent = d.analysis || '';
+
+  $('result').classList.add('show');
+
+  // 概率条动画（先归零再撑开）
+  ['barA', 'barD', 'barB'].forEach(id => $(id).style.width = '0');
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    $('barA').style.width = d.teamA.winProb + '%';
+    $('barD').style.width = d.draw + '%';
+    $('barB').style.width = d.teamB.winProb + '%';
+  }));
+
+  $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+$('goBtn').addEventListener('click', predict);
+
+// 站内信箱：发送举报/留言
+$('fbSend').addEventListener('click', async () => {
+  const content = $('fbContent').value.trim();
+  const msg = $('fbMsg');
+  if (!content) { msg.textContent = '内容不能为空'; return; }
+  $('fbSend').disabled = true;
+  msg.textContent = '发送中…';
+  try {
+    const r = await fetch('/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content, contact: $('fbContact').value.trim() }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || '发送失败');
+    $('fbContent').value = ''; $('fbContact').value = '';
+    msg.textContent = '✅ 已送达站长信箱，感谢你的反馈！';
+  } catch (e) {
+    msg.textContent = '❌ ' + e.message;
+  } finally {
+    $('fbSend').disabled = false;
+  }
+});
+
+// 神算战绩板块：拉取累计准确率
+(async () => {
+  const box = $('scoreboard');
+  try {
+    const s = await (await fetch('/api/stats')).json();
+    if (!s.total) {
+      box.innerHTML = `<div class="sb-empty">🎯 已锁定 <b style="color:var(--gold)">${s.predCount || 0}</b> 场预测，等待真实比分揭晓后，这里会累计显示神算的命中率</div>`;
+      return;
+    }
+    const flagImg = n => ISO[n] ? `<img src="/flags/${ISO[n]}.png" alt="">` : '';
+    box.innerHTML = `
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-num plain">${s.total}</div><div class="stat-lbl">VERIFIED · 已验证场次</div></div>
+        <div class="stat-card"><div class="stat-num">${s.outcomeRate}%</div><div class="stat-lbl">胜平负命中 ${s.outcomeHits}/${s.total}</div></div>
+        <div class="stat-card"><div class="stat-num gold">${s.exactRate}%</div><div class="stat-lbl">比分全中 ${s.exactHits}/${s.total}</div></div>
+      </div>
+      <div class="vrows">${s.list.map(e => `
+        <div class="vrow">
+          <span class="m">${flagImg(e.teamA)} ${esc(e.teamA)} vs ${flagImg(e.teamB)} ${esc(e.teamB)} <span class="st">${esc(e.stage)}</span></span>
+          <span class="sc">预测 <b>${esc(e.predicted)}</b> / 实际 <b>${esc(e.real)}</b></span>
+          <span class="hit-badge ${e.outcomeHit ? 'ok' : 'no'}">${e.outcomeHit ? '✓' : '✗'} 胜平负</span>
+          <span class="hit-badge ${e.exactHit ? 'ok' : 'no'}">${e.exactHit ? '✓' : '✗'} 比分</span>
+        </div>`).join('')}
+      </div>`;
+  } catch {
+    box.innerHTML = '<div class="sb-empty">战绩暂时加载不出来，稍后再试</div>';
+  }
+})();
+
+// 背景萤光粒子（绿为主、金点缀），数量克制保证性能
+(() => {
+  const box = $('particles');
+  for (let i = 0; i < 18; i++) {
+    const s = document.createElement('span');
+    const size = 2 + Math.random() * 3;
+    s.style.width = s.style.height = size + 'px';
+    s.style.left = Math.random() * 100 + '%';
+    s.style.setProperty('--drift', (Math.random() * 120 - 60) + 'px');
+    s.style.animationDuration = (14 + Math.random() * 14) + 's';
+    s.style.animationDelay = (-Math.random() * 28) + 's';
+    if (Math.random() < 0.22) s.classList.add('gold');
+    box.appendChild(s);
+  }
+})();
+</script>
+</body>
+</html>

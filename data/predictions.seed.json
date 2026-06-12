@@ -1,0 +1,37 @@
+{
+  "_note": "已完赛比赛的『赛前预测存档』，key = schedule.json 里的 match id。predictedScore 按该场 a-b 顺序记录，用于和实际 result 比对命中率。运行时新产生的预测写入 data/predictions.json（已被 .gitignore 忽略），与本 seed 合并。",
+  "archive": {
+    "mx-za": {
+      "predictedScore": "2-0",
+      "card": {
+        "teamA": { "name": "墨西哥", "winProb": 55 },
+        "draw": 25,
+        "teamB": { "name": "南非", "winProb": 20 },
+        "predictedScore": "2-0",
+        "confidence": "高",
+        "keyFactors": ["东道主主场优势", "墨西哥实力明显占优", "南非大赛经验不足", "揭幕战氛围加成"],
+        "analysis": "墨西哥作为东道主，在阿兹特克球场揭幕战拥有巨大主场优势。球队阵容实力远超南非，近期金杯赛夺冠状态正佳。南非时隔16年重返世界杯，整体实力有限，且缺乏大赛经验。预计墨西哥掌控比赛节奏，轻松取胜。",
+        "playersToWatch": [
+          { "team": "墨西哥", "player": "圣地亚哥·希门尼斯", "reason": "米兰锋线尖刀，近期状态火热" },
+          { "team": "南非", "player": "珀西·陶", "reason": "核心攻击手，反击威胁点" }
+        ]
+      }
+    },
+    "cz-kr": {
+      "predictedScore": "2-1",
+      "card": {
+        "teamA": { "name": "韩国", "winProb": 50 },
+        "draw": 27,
+        "teamB": { "name": "捷克", "winProb": 23 },
+        "predictedScore": "2-1",
+        "confidence": "中",
+        "keyFactors": ["孙兴慜领衔旅欧军团", "韩国整体速度占优", "捷克希克锋线有威胁", "亚洲二号种子底蕴"],
+        "analysis": "韩国旅欧球员成建制，孙兴慜、李刚仁、金玟哉构成攻守骨架，整体节奏与速度优于捷克。捷克附加赛晋级，希克支撑锋线仍具威胁，但中场控制力不足。预计韩国先失球后反超，以微弱优势拿下开门红。",
+        "playersToWatch": [
+          { "team": "韩国", "player": "孙兴慜", "reason": "队长兼进攻核心，大赛经验丰富" },
+          { "team": "捷克", "player": "帕特里克·希克", "reason": "禁区终结者，定位球争点" }
+        ]
+      }
+    }
+  }
+}

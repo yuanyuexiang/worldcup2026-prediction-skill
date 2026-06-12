@@ -1,0 +1,42 @@
+# 用途：服务器端部署（Traefik 反代 + HTTPS）。不在此构建，只拉取镜像运行。
+#
+#   docker compose -f docker-compose.traefik.yml pull
+#   docker compose -f docker-compose.traefik.yml up -d
+#
+# 同目录需放一个 .env（已被 .gitignore 忽略），至少包含：
+#   DEEPSEEK_API_KEY=sk-xxx                 # 应用运行所需（不配则页面走演示数据）
+#   DEEPSEEK_MODEL=deepseek-chat            # 选填
+#   BACKEND_IMAGE=yuanyuexiang/worldcup:v1  # 选填，覆盖镜像 tag
+#   ARGUS_DOMAIN=football.matrix-net.tech   # 选填，对外域名
+#   TRAEFIK_ENTRYPOINT=websecure            # 选填
+#   TRAEFIK_CERTRESOLVER=aliyunresolver     # 选填
+name: worldcup
+
+services:
+  backend:
+    image: ${BACKEND_IMAGE:-yuanyuexiang/worldcup:v2}
+    container_name: worldcup
+    restart: unless-stopped
+    # 同一个 .env 既供 compose 变量替换，也作为容器运行时环境（DEEPSEEK_API_KEY 等）
+    env_file:
+      - ./.env
+    expose:
+      - "3000"
+    networks:
+      - matrix-network
+    labels:
+      - "traefik.enable=true"
+      # 回源网络由 traefik 全局 --providers.docker.network=matrix-network 决定，无需在此重复
+      # 路由规则：按域名。如需路径前缀路由可改用 PathPrefix(`/worldcup`) 等
+      - "traefik.http.routers.worldcup.rule=Host(`${ARGUS_DOMAIN:-worldcup.matrix-net.tech}`)"
+      - "traefik.http.routers.worldcup.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}"
+      - "traefik.http.routers.worldcup.service=worldcup"
+      # 回源端口（与镜像 EXPOSE / 应用 PORT 一致）
+      - "traefik.http.services.worldcup.loadbalancer.server.port=3000"
+      # --- HTTPS（如用 HTTP-only，删掉下面两行，并把 entrypoint 设为 web）---
+      - "traefik.http.routers.worldcup.tls=true"
+      - "traefik.http.routers.worldcup.tls.certresolver=${TRAEFIK_CERTRESOLVER:-aliyunresolver}"
+
+networks:
+  matrix-network:
+    external: true

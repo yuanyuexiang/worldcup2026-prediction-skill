@@ -1,0 +1,21 @@
+# 不要把密钥和本地产物打进镜像
+**/.env
+**/.env.local
+web/feedback.log
+data/predictions.json
+
+# 版本库 / 元数据 / 构建文件（不进镜像）
+.git
+.gitignore
+.dockerignore
+docker
+docker-compose.yml
+docker-compose.traefik.yml
+
+# 与运行无关的文档（skill.md 是运行所需，不能忽略）
+docs
+CLAUDE.md
+
+# 依赖与系统
+**/node_modules
+.DS_Store
